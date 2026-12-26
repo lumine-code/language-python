@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const dedent = require("dedent");
 
 describe("Python indentation (Tree-sitter)", () => {
@@ -11,16 +13,16 @@ describe("Python indentation (Tree-sitter)", () => {
     if (editor.autoIndentAtTransactionEndPromise) await editor.autoIndentAtTransactionEndPromise;
   }
 
-  async function expectToAutoIndentAfter(text, assert = true) {
+  async function expectToAutoIndentAfter(text, check = true) {
     editor.setText(text);
     await languageMode.atTransactionEnd();
     editor.setCursorBufferPosition([Infinity, Infinity]);
     let currentRow = editor.getLastCursor().getBufferPosition().row;
     await insertNewline();
-    if (assert) {
-      expect(editor.lineTextForBufferRow(currentRow + 1)).toEqual("    ");
+    if (check) {
+      assert.deepEqual(editor.lineTextForBufferRow(currentRow + 1), "    ");
     } else {
-      expect(editor.lineTextForBufferRow(currentRow + 1)).toEqual("");
+      assert.deepEqual(editor.lineTextForBufferRow(currentRow + 1), "");
     }
   }
 
@@ -44,11 +46,11 @@ describe("Python indentation (Tree-sitter)", () => {
       "def first():\n    values = [\n        1,\n        2\n    ]\n    return values\ndef second():\n    return 2\nresult = second()\n";
     editor.autoIndentBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe(expected);
+    assert.equal(editor.getText(), expected);
     editor.autoIndentBufferRows(0, editor.getLastBufferRow());
-    expect(editor.getText()).toBe(expected);
+    assert.equal(editor.getText(), expected);
     editor.undo();
-    expect(editor.getText()).toBe(source);
+    assert.equal(editor.getText(), source);
   });
 
   it("keeps clauses, nested definitions and match cases at their parsed levels", async () => {
@@ -59,7 +61,7 @@ describe("Python indentation (Tree-sitter)", () => {
     await editor.whenGrammarSettled();
     editor.autoIndentBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe(source);
+    assert.equal(editor.getText(), source);
   });
 
   it("preserves literal string contents and comment alignment during reindent", async () => {
@@ -71,7 +73,7 @@ describe("Python indentation (Tree-sitter)", () => {
     editor.selectAll();
     editor.autoIndentSelectedRows();
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe(source);
+    assert.equal(editor.getText(), source);
   });
 
   it("keeps module statements at column zero when an earlier comment is indented", async () => {
@@ -81,7 +83,7 @@ describe("Python indentation (Tree-sitter)", () => {
     editor.setText(source);
     await editor.whenGrammarSettled();
     editor.autoIndentBufferRows(1, editor.getLastBufferRow() - 1);
-    expect(editor.getText()).toBe(source);
+    assert.equal(editor.getText(), source);
   });
 
   it("indents blocks properly", async () => {
@@ -189,7 +191,7 @@ describe("Python indentation (Tree-sitter)", () => {
     await languageMode.atTransactionEnd();
     editor.setCursorBufferPosition([0, Infinity]);
     await insertNewline();
-    expect(editor.lineTextForBufferRow(1)).toBe("");
+    assert.equal(editor.lineTextForBufferRow(1), "");
 
     editor.setText(dedent`
       try: #foo
@@ -198,7 +200,7 @@ describe("Python indentation (Tree-sitter)", () => {
     await languageMode.atTransactionEnd();
     editor.setCursorBufferPosition([0, Infinity]);
     await insertNewline();
-    expect(editor.lineTextForBufferRow(1)).toBe("    ");
+    assert.equal(editor.lineTextForBufferRow(1), "    ");
   });
 
   it(`does not indent for other usages of colons`, async () => {
@@ -225,7 +227,7 @@ describe("Python indentation (Tree-sitter)", () => {
       await languageMode.atTransactionEnd();
       editor.setCursorBufferPosition([0, Infinity]);
       await insertNewline();
-      expect(editor.lineTextForBufferRow(1)).toBe("    ");
+      assert.equal(editor.lineTextForBufferRow(1), "    ");
     }
 
     editor.setText(`x = <
@@ -234,7 +236,7 @@ describe("Python indentation (Tree-sitter)", () => {
     await languageMode.atTransactionEnd();
     editor.setCursorBufferPosition([0, Infinity]);
     await insertNewline();
-    expect(editor.lineTextForBufferRow(1)).toBe("");
+    assert.equal(editor.lineTextForBufferRow(1), "");
   });
 
   it("dedents properly", async () => {
@@ -250,7 +252,7 @@ describe("Python indentation (Tree-sitter)", () => {
       autoDecreaseIndent: true,
     });
     await languageMode.atTransactionEnd();
-    expect(editor.lineTextForBufferRow(2)).toBe("elif");
+    assert.equal(editor.lineTextForBufferRow(2), "elif");
 
     editor.setText(dedent`
       if 1 > 2:
@@ -264,7 +266,7 @@ describe("Python indentation (Tree-sitter)", () => {
       autoDecreaseIndent: true,
     });
     await languageMode.atTransactionEnd();
-    expect(editor.lineTextForBufferRow(2)).toBe("else");
+    assert.equal(editor.lineTextForBufferRow(2), "else");
 
     editor.setText(dedent`
       match x:
@@ -279,6 +281,6 @@ describe("Python indentation (Tree-sitter)", () => {
       autoDecreaseIndent: true,
     });
     await languageMode.atTransactionEnd();
-    expect(editor.lineTextForBufferRow(3)).toBe("    case");
+    assert.equal(editor.lineTextForBufferRow(3), "    case");
   });
 });

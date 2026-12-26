@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("python interpreter selection", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-python");
@@ -10,9 +12,11 @@ describe("python interpreter selection", () => {
         "#!/usr/bin/env.exe -S " + runner + " --version",
         "#!C:\\bin\\" + runner,
       ]) {
-        expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-          .withContext(source)
-          .toBe("source.python");
+        assert.equal(
+          lumine.grammars.selectGrammar("extensionless", source).scopeName,
+          "source.python",
+          source,
+        );
       }
     }
   });
@@ -25,17 +29,20 @@ describe("python interpreter selection", () => {
       "#!/usr/bin/env printf " + runner,
       "#!/usr/bin/other /tmp/" + runner,
     ]) {
-      expect(lumine.grammars.selectGrammar("extensionless", source).scopeName)
-        .withContext(source)
-        .not.toBe("source.python");
+      assert.notEqual(
+        lumine.grammars.selectGrammar("extensionless", source).scopeName,
+        "source.python",
+        source,
+      );
     }
   });
   it("honors an explicit user file association", () => {
     try {
       lumine.config.set("core.customFileTypes", { "source.python": ["custom-recheck"] });
-      expect(
+      assert.equal(
         lumine.grammars.selectGrammar("script.custom-recheck", "#!/usr/bin/other").scopeName,
-      ).toBe("source.python");
+        "source.python",
+      );
     } finally {
       lumine.config.unset("core.customFileTypes");
     }

@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { createRequire } = require("module");
 const path = require("path");
 const { TextBuffer } = require("lumine");
@@ -6,7 +8,6 @@ describe("Python queries against the shipped WASM grammar", () => {
   let buffers, registries, grammars, factory, Registry, Mode, config, grammarPath;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-python");
     const active = lumine.grammars.grammarForScopeName("source.python");
     factory = active.constructor;
@@ -14,7 +15,7 @@ describe("Python queries against the shipped WASM grammar", () => {
     const requireCore = createRequire(coreModule.filename);
     Registry = requireCore("./grammar-registry");
     Mode = requireCore("./tree-sitter-language-mode");
-    grammarPath = path.join(__dirname, "..", "grammars", "python.json");
+    grammarPath = path.join(__dirname, "../..", "grammars", "python.json");
     config = requireCore("@lumine-code/season").readFileSync(grammarPath);
     buffers = [];
     registries = [];
@@ -47,14 +48,14 @@ describe("Python queries against the shipped WASM grammar", () => {
 
   it("compiles complete highlights and tags", async () => {
     const { mode, grammar } = await parse("# comment\nVALUE = 1\n");
-    expect(grammar.highlightsQuery).not.toContain("; (placeholder)");
+    assert.ok(!grammar.highlightsQuery.includes("; (placeholder)"));
     for (const kind of ["highlightsQuery", "tagsQuery"]) {
       const query = await grammar.getQuery(kind);
       const captures = query.captures(mode.tree.rootNode, {
         startPosition: mode.tree.rootNode.startPosition,
         endPosition: mode.tree.rootNode.endPosition,
       });
-      expect(captures.length).withContext(kind).toBeGreaterThan(0);
+      assert.ok(captures.length > 0, kind);
     }
   });
 
@@ -77,11 +78,11 @@ describe("Python queries against the shipped WASM grammar", () => {
       let index = -1;
       while ((index = text.indexOf(word, index + 1)) !== -1) {
         const actual = scopes(index);
-        expect(actual).withContext(word).toContain(scope);
+        assert.ok(actual.includes(scope), word);
         const capture = captures.find(
           (item) => item.name === scope && item.node.startIndex === index,
         );
-        expect(capture?.setProperties?.["capture.final"]).toBe("true");
+        assert.equal(capture?.setProperties?.["capture.final"], "true");
       }
     }
   });

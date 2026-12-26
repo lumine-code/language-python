@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Python traceback Tree-sitter grammar", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-python");
@@ -11,12 +13,18 @@ describe("Python traceback Tree-sitter grammar", () => {
     );
     await editor.languageMode.ready;
 
-    expect(editor.getGrammar().scopeName).toBe("text.python.traceback");
-    expect(editor.scopeDescriptorForBufferPosition([0, 2]).getScopesArray()).toContain(
-      "keyword.control.exception.python-traceback",
+    assert.equal(editor.getGrammar().scopeName, "text.python.traceback");
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 2])
+        .getScopesArray()
+        .includes("keyword.control.exception.python-traceback"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([1, 3]).getScopesArray()).toContain(
-      "keyword.other.file.python-traceback",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, 3])
+        .getScopesArray()
+        .includes("keyword.other.file.python-traceback"),
     );
   });
 });

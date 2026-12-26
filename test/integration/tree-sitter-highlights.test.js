@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { Point } = require("lumine");
 const fs = require("fs");
 const path = require("path");
 
-const highlightsPath = path.join(__dirname, "..", "grammars", "python-highlights.scm");
+const highlightsPath = path.join(__dirname, "../..", "grammars", "python-highlights.scm");
 
 const CTYPES_FIXTURE_ROWS = 12462;
 const CTYPES_FIXTURE_COMMENT_ROWS = 9163;
@@ -12,14 +14,15 @@ function expectRawCaptureBudget(captures, scopeLimit, stringCount) {
   const prefixes = captures.filter(({ name }) => name === "_IGNORE_.stringStart");
   // Native classification now inspects one tiny opening token per string.
   // Account for that exact cost while retaining the previous scope limits.
-  expect(prefixes.length).toBe(stringCount);
-  expect(new Set(prefixes.map(({ node }) => node.id)).size).toBe(stringCount);
-  expect(
+  assert.equal(prefixes.length, stringCount);
+  assert.equal(new Set(prefixes.map(({ node }) => node.id)).size, stringCount);
+  assert.equal(
     prefixes.every(
       ({ node }) => node.type === "string_start" && node.endIndex - node.startIndex === 1,
     ),
-  ).toBe(true);
-  expect(captures.length - prefixes.length).toBeLessThanOrEqual(scopeLimit);
+    true,
+  );
+  assert.ok(captures.length - prefixes.length <= scopeLimit);
 }
 
 function buildCtypesFixture() {
@@ -68,7 +71,7 @@ describe("Python Tree-sitter highlights", () => {
     const line = editor.lineTextForBufferRow(row);
     let column = -1;
     for (let i = 0; i <= occurrence; i++) column = line.indexOf(text, column + 1);
-    expect(column).not.toBe(-1);
+    assert.notEqual(column, -1);
     return column;
   }
 
@@ -93,15 +96,16 @@ describe("Python Tree-sitter highlights", () => {
 
   it("keeps unbounded containers leaf-rooted", () => {
     const querySource = fs.readFileSync(highlightsPath, "utf8");
-    expect(querySource).not.toMatch(
+    assert.doesNotMatch(
+      querySource,
       /\((?:argument_list|dictionary|list|parameters|subscript|tuple|type_parameter)\s*\n\s*(?:"|\(pair)/,
     );
-    expect(querySource).toContain("(#is? test.childOfType argument_list)");
-    expect(querySource).toContain("(#is? test.childOfType dictionary)");
-    expect(querySource).not.toContain("(string_content (escape_sequence)");
-    expect(querySource).toContain("(#is? test.childOfType string_content)");
-    expect(querySource).not.toMatch(/#match\? @string\.quoted/);
-    expect(querySource).toContain("(string . (string_start) @_IGNORE_.stringStart)");
+    assert.ok(querySource.includes("(#is? test.childOfType argument_list)"));
+    assert.ok(querySource.includes("(#is? test.childOfType dictionary)"));
+    assert.ok(!querySource.includes("(string_content (escape_sequence)"));
+    assert.ok(querySource.includes("(#is? test.childOfType string_content)"));
+    assert.doesNotMatch(querySource, /#match\? @string\.quoted/);
+    assert.ok(querySource.includes("(string . (string_start) @_IGNORE_.stringStart)"));
   });
 
   it("keeps string delimiters, prefixes, interpolations, and incomplete strings scoped", async () => {
@@ -110,16 +114,16 @@ raw = r'value'
 formatted = f"""value {plain}"""
 unfinished = """value`);
 
-    expect(scopesAt(0, '"', 0)).toContain("punctuation.definition.string.begin.python");
-    expect(scopesAt(0, '"', 1)).toContain("punctuation.definition.string.end.python");
-    expect(scopesAt(1, "r'")).toContain("storage.type.string.python");
-    expect(scopesAt(1, "'", 0)).toContain("punctuation.definition.string.begin.python");
-    expect(scopesAt(1, "'", 1)).toContain("punctuation.definition.string.end.python");
-    expect(scopesAt(2, '"""', 0)).toContain("punctuation.definition.string.begin.python");
-    expect(scopesAt(2, "{")).toContain("punctuation.section.embedded.begin.python");
-    expect(scopesAt(2, "}")).toContain("punctuation.section.embedded.end.python");
-    expect(scopesAt(2, '"""', 1)).toContain("punctuation.definition.string.end.python");
-    expect(scopesAt(3, '"""')).toContain("punctuation.definition.string.begin.python");
+    assert.ok(scopesAt(0, '"', 0).includes("punctuation.definition.string.begin.python"));
+    assert.ok(scopesAt(0, '"', 1).includes("punctuation.definition.string.end.python"));
+    assert.ok(scopesAt(1, "r'").includes("storage.type.string.python"));
+    assert.ok(scopesAt(1, "'", 0).includes("punctuation.definition.string.begin.python"));
+    assert.ok(scopesAt(1, "'", 1).includes("punctuation.definition.string.end.python"));
+    assert.ok(scopesAt(2, '"""', 0).includes("punctuation.definition.string.begin.python"));
+    assert.ok(scopesAt(2, "{").includes("punctuation.section.embedded.begin.python"));
+    assert.ok(scopesAt(2, "}").includes("punctuation.section.embedded.end.python"));
+    assert.ok(scopesAt(2, '"""', 1).includes("punctuation.definition.string.end.python"));
+    assert.ok(scopesAt(3, '"""').includes("punctuation.definition.string.begin.python"));
   });
 
   it("classifies large string bodies from their opening token", async () => {
@@ -139,7 +143,7 @@ unfinished = """value`);
       cases.map(([start]) => `value = ${start}${body}${start.replace(/^[a-z]+/, "")}`).join("\n"),
     );
     for (let row = 0; row < cases.length; row++) {
-      expect(scopesAt(row, "x")).toContain(`string.quoted.${cases[row][1]}.python`);
+      assert.ok(scopesAt(row, "x").includes(`string.quoted.${cases[row][1]}.python`));
     }
   });
 
@@ -156,20 +160,23 @@ def __len__(self):
 def ordinary(value):
   return ordinary(value)`);
 
-    expect(scopesAt(0, "__len__")).toContain("support.function.magic.python");
-    expect(scopesAt(1, "__len__")).toContain("support.function.magic.python");
-    expect(scopesAt(2, "__len__")).not.toContain("support.function.magic.python");
-    expect(scopesAt(3, "len")).toContain("support.function.builtin.python");
-    expect(scopesAt(4, "len")).not.toContain("support.function.builtin.python");
-    expect(scopesAt(7, "__len__")).toContain("entity.name.function.magic.python");
-    expect(scopesAt(9, "ordinary")).toContain("entity.name.function.python");
-    expect(scopesAt(10, "ordinary")).toContain("support.other.function.python");
+    assert.ok(scopesAt(0, "__len__").includes("support.function.magic.python"));
+    assert.ok(scopesAt(1, "__len__").includes("support.function.magic.python"));
+    assert.ok(!scopesAt(2, "__len__").includes("support.function.magic.python"));
+    assert.ok(scopesAt(3, "len").includes("support.function.builtin.python"));
+    assert.ok(!scopesAt(4, "len").includes("support.function.builtin.python"));
+    assert.ok(scopesAt(7, "__len__").includes("entity.name.function.magic.python"));
+    assert.ok(scopesAt(9, "ordinary").includes("entity.name.function.python"));
+    assert.ok(scopesAt(10, "ordinary").includes("support.other.function.python"));
 
     const resolvedCaptures = (await rawCaptures()).filter(
       (capture) =>
         capture.name === "support.function.builtin.python" && capture.node.text === "exec",
     );
-    expect(resolvedCaptures.map((capture) => capture.node.startPosition.row)).toEqual([5]);
+    assert.deepEqual(
+      resolvedCaptures.map((capture) => capture.node.startPosition.row),
+      [5],
+    );
   });
 
   it("recognizes single-letter and numbered constructor calls", async () => {
@@ -193,17 +200,17 @@ r()`);
       [5, "Reinforcement"],
     ]) {
       const scopes = scopesAt(row, word);
-      expect(scopes).withContext(`${row}/${word}`).toContain("support.type.constructor.python");
-      expect(scopes).withContext(`${row}/${word}`).not.toContain("constant.other.python");
+      assert.ok(scopes.includes("support.type.constructor.python"), `${row}/${word}`);
+      assert.ok(!scopes.includes("constant.other.python"), `${row}/${word}`);
     }
-    expect(scopesAt(6, "R")).toContain("constant.other.python");
-    expect(scopesAt(7, "R")).toContain("constant.other.property.python");
-    expect(scopesAt(8, "R")).toContain("constant.other.python");
+    assert.ok(scopesAt(6, "R").includes("constant.other.python"));
+    assert.ok(scopesAt(7, "R").includes("constant.other.property.python"));
+    assert.ok(scopesAt(8, "R").includes("constant.other.python"));
     for (const row of [6, 7, 8]) {
-      expect(scopesAt(row, "R")).not.toContain("support.type.constructor.python");
+      assert.ok(!scopesAt(row, "R").includes("support.type.constructor.python"));
     }
-    expect(scopesAt(9, "r")).toContain("support.other.function.python");
-    expect(scopesAt(9, "r")).not.toContain("support.type.constructor.python");
+    assert.ok(scopesAt(9, "r").includes("support.other.function.python"));
+    assert.ok(!scopesAt(9, "r").includes("support.type.constructor.python"));
   });
 
   it("keeps uppercase attributes distinct from standalone constants", async () => {
@@ -224,23 +231,23 @@ sP.A()`);
       [6, "A"],
     ]) {
       const scopes = scopesAt(row, word);
-      expect(scopes).withContext(`${row}/${word}`).toContain("support.other.property.python");
-      expect(scopes).withContext(`${row}/${word}`).toContain("constant.other.property.python");
-      expect(scopes).withContext(`${row}/${word}`).not.toContain("constant.other.python");
+      assert.ok(scopes.includes("support.other.property.python"), `${row}/${word}`);
+      assert.ok(scopes.includes("constant.other.property.python"), `${row}/${word}`);
+      assert.ok(!scopes.includes("constant.other.python"), `${row}/${word}`);
     }
-    expect(scopesAt(1, "value")).toContain("support.other.property.python");
-    expect(scopesAt(1, "value")).not.toContain("constant.other.property.python");
+    assert.ok(scopesAt(1, "value").includes("support.other.property.python"));
+    assert.ok(!scopesAt(1, "value").includes("constant.other.property.python"));
     for (const [row, word] of [
       [4, "A"],
       [5, "A"],
       [6, "CONST"],
     ]) {
-      expect(scopesAt(row, word)).toContain("constant.other.python");
-      expect(scopesAt(row, word)).not.toContain("constant.other.property.python");
+      assert.ok(scopesAt(row, word).includes("constant.other.python"));
+      assert.ok(!scopesAt(row, word).includes("constant.other.property.python"));
     }
-    expect(scopesAt(7, "A")).toContain("support.type.constructor.python");
-    expect(scopesAt(7, "A")).not.toContain("constant.other.python");
-    expect(scopesAt(7, "A")).not.toContain("constant.other.property.python");
+    assert.ok(scopesAt(7, "A").includes("support.type.constructor.python"));
+    assert.ok(!scopesAt(7, "A").includes("constant.other.python"));
+    assert.ok(!scopesAt(7, "A").includes("constant.other.property.python"));
   });
 
   it("scopes complete type expressions in fields, unions, aliases and signatures", async () => {
@@ -269,18 +276,16 @@ combined = left | right`);
       [10, ["IntArray", "FloatArray"]],
     ]) {
       for (const word of words) {
-        expect(scopesAt(row, word))
-          .withContext(`${row}/${word}`)
-          .toContain("support.storage.type.python");
+        assert.ok(scopesAt(row, word).includes("support.storage.type.python"), `${row}/${word}`);
       }
     }
-    expect(scopesAt(3, "None", 0)).toContain("constant.builtin.none.python");
-    expect(scopesAt(3, "None", 1)).toContain("constant.builtin.none.python");
-    expect(scopesAt(3, "None", 1)).not.toContain("support.storage.type.python");
-    expect(scopesAt(4, "dict")).toContain("support.storage.type.generic.python");
-    expect(scopesAt(6, '"array"')).toContain("string.quoted.double.single-line.python");
-    expect(scopesAt(6, "1")).toContain("constant.numeric.integer.python");
-    expect(scopesAt(7, "values")).toContain("variable.parameter.function.python");
+    assert.ok(scopesAt(3, "None", 0).includes("constant.builtin.none.python"));
+    assert.ok(scopesAt(3, "None", 1).includes("constant.builtin.none.python"));
+    assert.ok(!scopesAt(3, "None", 1).includes("support.storage.type.python"));
+    assert.ok(scopesAt(4, "dict").includes("support.storage.type.generic.python"));
+    assert.ok(scopesAt(6, '"array"').includes("string.quoted.double.single-line.python"));
+    assert.ok(scopesAt(6, "1").includes("constant.numeric.integer.python"));
+    assert.ok(scopesAt(7, "values").includes("variable.parameter.function.python"));
     for (const [row, word] of [
       [1, "point_idxs"],
       [3, "displacements_total"],
@@ -290,17 +295,15 @@ combined = left | right`);
       [11, "left"],
       [11, "right"],
     ]) {
-      expect(scopesAt(row, word))
-        .withContext(`${row}/${word}`)
-        .not.toContain("support.storage.type.python");
+      assert.ok(!scopesAt(row, word).includes("support.storage.type.python"), `${row}/${word}`);
     }
-    expect(scopesAt(11, "|")).toContain("keyword.operator.bitwise.python");
+    assert.ok(scopesAt(11, "|").includes("keyword.operator.bitwise.python"));
   });
 
   it("keeps raw capture counts bounded for a large CRLF ctypes fixture", async () => {
     const fixture = buildCtypesFixture();
-    expect(fixture.split("\r\n").length).toBe(CTYPES_FIXTURE_ROWS);
-    expect(fixture.match(/# generated ctypes field/g).length).toBe(CTYPES_FIXTURE_COMMENT_ROWS);
+    assert.equal(fixture.split("\r\n").length, CTYPES_FIXTURE_ROWS);
+    assert.equal(fixture.match(/# generated ctypes field/g).length, CTYPES_FIXTURE_COMMENT_ROWS);
     await setUp(fixture);
 
     const fullCaptures = await rawCaptures();
@@ -310,7 +313,7 @@ combined = left | right`);
     // The renderer never asks for the full file. Leaf-rooted candidates make
     // that diagnostic count larger, but keep tile cost independent of a
     // collection that began thousands of rows before the viewport.
-    expect(fullCaptures.length).toBeGreaterThan(CTYPES_FIXTURE_ROWS);
+    assert.ok(fullCaptures.length > CTYPES_FIXTURE_ROWS);
     expectRawCaptureBudget(fullCaptures, 220000, CTYPES_FIXTURE_COMMENT_ROWS);
     expectRawCaptureBudget(viewportCaptures, 1650, 73);
     expectRawCaptureBudget(tileCaptures, 140, 6);
@@ -331,13 +334,14 @@ combined = left | right`);
     lines.push('"""');
     await setUp(lines.join("\r\n"));
 
-    expect(scopesAt(3000, "\\n")).toContain("constant.character.escape.python");
+    assert.ok(scopesAt(3000, "\\n").includes("constant.character.escape.python"));
     const captures = (await rawCaptures(3000, 3006)).filter(
       ({ name }) => name === "constant.character.escape.python",
     );
-    expect(captures.length).toBe(6);
-    expect(
+    assert.equal(captures.length, 6);
+    assert.equal(
       captures.every(({ node }) => node.startPosition.row >= 3000 && node.startPosition.row < 3006),
-    ).toBe(true);
+      true,
+    );
   });
 });

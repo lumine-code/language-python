@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const CONFIG_KEY = "language-python.highlightConstants";
 
 describe("Python Tree-sitter constant highlighting setting", () => {
@@ -28,32 +30,33 @@ describe("Python Tree-sitter constant highlighting setting", () => {
     const line = editor.lineTextForBufferRow(row);
     let column = -1;
     for (let i = 0; i <= occurrence; i++) column = line.indexOf(text, column + 1);
-    expect(column).withContext(`${row}/${text}/${occurrence}`).not.toBe(-1);
+    assert.notEqual(column, -1, `${row}/${text}/${occurrence}`);
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
   function expectNoHeuristicConstant(row, text, occurrence = 0) {
     const scopes = scopesAt(row, text, occurrence);
     const context = `${row}/${text}/${occurrence}`;
-    expect(scopes).withContext(context).not.toContain("constant.other.python");
-    expect(scopes).withContext(context).not.toContain("constant.other.property.python");
+    assert.ok(!scopes.includes("constant.other.python"), context);
+    assert.ok(!scopes.includes("constant.other.property.python"), context);
     return scopes;
   }
 
   it("enables heuristic constant scopes by default", async () => {
-    expect(lumine.config.getSchema(CONFIG_KEY)).toEqual(
-      jasmine.objectContaining({ type: "boolean", default: true }),
-    );
+    assert.partialDeepStrictEqual(lumine.config.getSchema(CONFIG_KEY), {
+      type: "boolean",
+      default: true,
+    });
     lumine.config.unset(CONFIG_KEY);
-    expect(lumine.config.get(CONFIG_KEY)).toBe(true);
+    assert.equal(lumine.config.get(CONFIG_KEY), true);
     await setUp(`CONST = VALUE
 consume(CONST)
 obj.CONST`);
 
-    expect(scopesAt(0, "CONST")).toContain("constant.other.python");
-    expect(scopesAt(0, "VALUE")).toContain("constant.other.python");
-    expect(scopesAt(1, "CONST")).toContain("constant.other.python");
-    expect(scopesAt(2, "CONST")).toContain("constant.other.property.python");
+    assert.ok(scopesAt(0, "CONST").includes("constant.other.python"));
+    assert.ok(scopesAt(0, "VALUE").includes("constant.other.python"));
+    assert.ok(scopesAt(1, "CONST").includes("constant.other.python"));
+    assert.ok(scopesAt(2, "CONST").includes("constant.other.property.python"));
   });
 
   it("removes uppercase constant scopes while preserving identifier roles and ordinary assignment scopes", async () => {
@@ -85,7 +88,7 @@ consume(KEY=VALUE)`);
       [11, "PARAM", "variable.parameter.function.lambda.python"],
       [12, "KEY", "variable.parameter.function.python"],
     ]) {
-      expect(expectNoHeuristicConstant(row, text)).withContext(`${row}/${text}`).toContain(scope);
+      assert.ok(expectNoHeuristicConstant(row, text).includes(scope), `${row}/${text}`);
     }
     for (const [row, text] of [
       [2, "CONST"],
@@ -96,8 +99,8 @@ consume(KEY=VALUE)`);
     ]) {
       expectNoHeuristicConstant(row, text);
     }
-    expect(scopesAt(0, "CONST")).toEqual(scopesAt(1, "value"));
-    expect(scopesAt(3, "CONST")).toEqual(scopesAt(4, "value"));
+    assert.deepEqual(scopesAt(0, "CONST"), scopesAt(1, "value"));
+    assert.deepEqual(scopesAt(3, "CONST"), scopesAt(4, "value"));
   });
 
   it("keeps builtin constants, numbers, and strings highlighted when heuristic constant highlighting is disabled", async () => {
@@ -117,7 +120,7 @@ consume(KEY=VALUE)`);
       ['"double"', "string.quoted.double.single-line.python"],
       ["'single'", "string.quoted.single.single-line.python"],
     ]) {
-      expect(expectNoHeuristicConstant(0, text)).withContext(text).toContain(scope);
+      assert.ok(expectNoHeuristicConstant(0, text).includes(scope), text);
     }
   });
 
@@ -131,19 +134,17 @@ consume(KEY=VALUE)`);
     ]) {
       lumine.config.set(CONFIG_KEY, true);
       await languageMode.atGrammarSettlement();
-      expect(scopesAt(row, "CONST")).withContext(`${row}/enabled`).toContain(scope);
+      assert.ok(scopesAt(row, "CONST").includes(scope), `${row}/enabled`);
 
       lumine.config.set(CONFIG_KEY, false);
       await languageMode.atGrammarSettlement();
-      expect(expectNoHeuristicConstant(row, "CONST"))
-        .withContext(`${row}/disabled`)
-        .toContain(fallbackScope);
+      assert.ok(expectNoHeuristicConstant(row, "CONST").includes(fallbackScope), `${row}/disabled`);
 
       lumine.config.set(CONFIG_KEY, true);
       await languageMode.atGrammarSettlement();
-      expect(scopesAt(row, "CONST")).withContext(`${row}/reenabled`).toContain(scope);
+      assert.ok(scopesAt(row, "CONST").includes(scope), `${row}/reenabled`);
     }
-    expect(editor.getText()).toBe(text);
-    expect(editor.getBuffer().languageMode).toBe(languageMode);
+    assert.equal(editor.getText(), text);
+    assert.equal(editor.getBuffer().languageMode, languageMode);
   });
 });

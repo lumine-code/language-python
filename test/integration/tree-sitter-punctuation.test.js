@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { Point } = require("lumine");
 
 describe("Python Tree-sitter punctuation", () => {
@@ -30,7 +32,7 @@ comprehension = {key: value for key in values}`);
     const line = editor.lineTextForBufferRow(row);
     let column = -1;
     for (let i = 0; i <= occurrence; i++) column = line.indexOf(text, column + 1);
-    expect(column).not.toBe(-1);
+    assert.notEqual(column, -1);
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
@@ -44,44 +46,46 @@ comprehension = {key: value for key in values}`);
   }
 
   it("scopes the complete container punctuation matrix", () => {
-    expect(scopesAt(0, "(")).toContain(
-      "punctuation.definition.parameters.begin.bracket.round.python",
+    assert.ok(
+      scopesAt(0, "(").includes("punctuation.definition.parameters.begin.bracket.round.python"),
     );
-    expect(scopesAt(0, ",")).toContain("punctuation.separator.parameters.comma.python");
-    expect(scopesAt(0, ")")).toContain(
-      "punctuation.definition.parameters.end.bracket.round.python",
+    assert.ok(scopesAt(0, ",").includes("punctuation.separator.parameters.comma.python"));
+    assert.ok(
+      scopesAt(0, ")").includes("punctuation.definition.parameters.end.bracket.round.python"),
     );
-    expect(scopesAt(1, "(")).toContain(
-      "punctuation.definition.arguments.begin.bracket.round.python",
+    assert.ok(
+      scopesAt(1, "(").includes("punctuation.definition.arguments.begin.bracket.round.python"),
     );
-    expect(scopesAt(1, ",")).toContain("punctuation.separator.arguments.comma.python");
-    expect(scopesAt(1, ")")).toContain("punctuation.definition.arguments.end.bracket.round.python");
-    expect(scopesAt(2, "(")).toContain("punctuation.definition.tuple.begin.bracket.round.python");
-    expect(scopesAt(2, ",")).toContain("punctuation.separator.tuple.comma.python");
-    expect(scopesAt(2, ")")).toContain("punctuation.definition.tuple.end.bracket.round.python");
-    expect(scopesAt(3, "{")).toContain(
-      "punctuation.definition.dictionary.begin.bracket.curly.python",
+    assert.ok(scopesAt(1, ",").includes("punctuation.separator.arguments.comma.python"));
+    assert.ok(
+      scopesAt(1, ")").includes("punctuation.definition.arguments.end.bracket.round.python"),
     );
-    expect(scopesAt(3, ":")).toContain("punctuation.separator.key-value.python");
-    expect(scopesAt(3, ",")).toContain("punctuation.separator.dictionary.comma.python");
-    expect(scopesAt(3, "}")).toContain(
-      "punctuation.definition.dictionary.end.bracket.curly.python",
+    assert.ok(scopesAt(2, "(").includes("punctuation.definition.tuple.begin.bracket.round.python"));
+    assert.ok(scopesAt(2, ",").includes("punctuation.separator.tuple.comma.python"));
+    assert.ok(scopesAt(2, ")").includes("punctuation.definition.tuple.end.bracket.round.python"));
+    assert.ok(
+      scopesAt(3, "{").includes("punctuation.definition.dictionary.begin.bracket.curly.python"),
     );
-    expect(scopesAt(4, "[")).toContain("punctuation.definition.list.begin.bracket.square.python");
-    expect(scopesAt(4, "]")).toContain("punctuation.definition.list.end.bracket.square.python");
-    expect(scopesAt(5, "[")).toContain(
-      "punctuation.definition.subscript.begin.bracket.square.python",
+    assert.ok(scopesAt(3, ":").includes("punctuation.separator.key-value.python"));
+    assert.ok(scopesAt(3, ",").includes("punctuation.separator.dictionary.comma.python"));
+    assert.ok(
+      scopesAt(3, "}").includes("punctuation.definition.dictionary.end.bracket.curly.python"),
     );
-    expect(scopesAt(5, "]")).toContain(
-      "punctuation.definition.subscript.end.bracket.square.python",
+    assert.ok(scopesAt(4, "[").includes("punctuation.definition.list.begin.bracket.square.python"));
+    assert.ok(scopesAt(4, "]").includes("punctuation.definition.list.end.bracket.square.python"));
+    assert.ok(
+      scopesAt(5, "[").includes("punctuation.definition.subscript.begin.bracket.square.python"),
     );
-    expect(scopesAt(6, ",")).toContain("punctuation.separator.destructuring.comma.python");
-    expect(scopesAt(7, ",", 0)).toContain("punctuation.separator.parameters.comma.python");
-    expect(scopesAt(7, ",", 1)).toContain("punctuation.separator.tuple.comma.python");
-    expect(scopesAt(9, "[")).toContain("punctuation.definition.list.begin.bracket.square.python");
-    expect(scopesAt(9, "]")).toContain("punctuation.definition.list.end.bracket.square.python");
-    expect(scopesAt(12, "key")).not.toContain("entity.other.attribute-name.python");
-    expect(scopesAt(12, ":")).not.toContain("punctuation.separator.key-value.python");
+    assert.ok(
+      scopesAt(5, "]").includes("punctuation.definition.subscript.end.bracket.square.python"),
+    );
+    assert.ok(scopesAt(6, ",").includes("punctuation.separator.destructuring.comma.python"));
+    assert.ok(scopesAt(7, ",", 0).includes("punctuation.separator.parameters.comma.python"));
+    assert.ok(scopesAt(7, ",", 1).includes("punctuation.separator.tuple.comma.python"));
+    assert.ok(scopesAt(9, "[").includes("punctuation.definition.list.begin.bracket.square.python"));
+    assert.ok(scopesAt(9, "]").includes("punctuation.definition.list.end.bracket.square.python"));
+    assert.ok(!scopesAt(12, "key").includes("entity.other.attribute-name.python"));
+    assert.ok(!scopesAt(12, ":").includes("punctuation.separator.key-value.python"));
   });
 
   it("returns only local punctuation when a multiline parent starts before the query range", async () => {
@@ -104,72 +108,81 @@ mapping = {
     const parameterPunctuation = parameterCaptures.filter(
       (capture) => capture.name.startsWith("punctuation.") && capture.name.includes(".parameters."),
     );
-    expect(
+    assert.equal(
       parameterPunctuation.every(
         (capture) => capture.node.startPosition.row >= 2 && capture.node.startPosition.row < 4,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       parameterPunctuation.some(
         (capture) =>
           capture.name === "punctuation.separator.parameters.comma.python" &&
           capture.node.startPosition.row === 2,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       parameterPunctuation.some(
         (capture) =>
           capture.name === "punctuation.definition.parameters.end.bracket.round.python" &&
           capture.node.startPosition.row === 3,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const argumentCaptures = await capturesForRows(6, 8);
     const argumentPunctuation = argumentCaptures.filter(
       (capture) => capture.name.startsWith("punctuation.") && capture.name.includes(".arguments."),
     );
-    expect(
+    assert.equal(
       argumentPunctuation.every(
         (capture) => capture.node.startPosition.row >= 6 && capture.node.startPosition.row < 8,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       argumentPunctuation.some(
         (capture) =>
           capture.name === "punctuation.separator.arguments.comma.python" &&
           capture.node.startPosition.row === 6,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       argumentPunctuation.some(
         (capture) =>
           capture.name === "punctuation.definition.arguments.end.bracket.round.python" &&
           capture.node.startPosition.row === 7,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const dictionaryCaptures = await capturesForRows(11, 13);
     const dictionaryPunctuation = dictionaryCaptures.filter(
       (capture) => capture.name.includes(".dictionary.") || capture.name.includes(".key-value."),
     );
-    expect(
+    assert.equal(
       dictionaryPunctuation.every(
         (capture) => capture.node.startPosition.row >= 11 && capture.node.startPosition.row < 13,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       dictionaryPunctuation.some(
         (capture) =>
           capture.name === "punctuation.separator.key-value.python" &&
           capture.node.startPosition.row === 11,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       dictionaryPunctuation.some(
         (capture) =>
           capture.name === "punctuation.definition.dictionary.end.bracket.curly.python" &&
           capture.node.startPosition.row === 12,
       ),
-    ).toBe(true);
+      true,
+    );
   });
 });

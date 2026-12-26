@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Python Tree-sitter identifier roles", () => {
   let editor;
 
@@ -18,25 +20,25 @@ describe("Python Tree-sitter identifier roles", () => {
       ([word]) => word === identifier,
     );
     const column = matches[occurrence]?.index ?? -1;
-    expect(column).withContext(`${row}/${identifier}/${occurrence}`).not.toBe(-1);
+    assert.notEqual(column, -1, `${row}/${identifier}/${occurrence}`);
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
   function expectRole(row, identifier, scope, occurrence = 0) {
     const scopes = scopesAt(row, identifier, occurrence);
     const context = `${row}/${identifier}/${occurrence}`;
-    expect(scopes).withContext(context).toContain(scope);
-    expect(scopes).withContext(context).not.toContain("constant.other.python");
+    assert.ok(scopes.includes(scope), context);
+    assert.ok(!scopes.includes("constant.other.python"), context);
     return scopes;
   }
 
   function expectConstant(row, identifier, occurrence = 0) {
     const scopes = scopesAt(row, identifier, occurrence);
     const context = `${row}/${identifier}/${occurrence}`;
-    expect(scopes).withContext(context).toContain("constant.other.python");
-    expect(scopes).withContext(context).not.toContain("variable.parameter.function.python");
-    expect(scopes).withContext(context).not.toContain("variable.parameter.function.lambda.python");
-    expect(scopes).withContext(context).not.toContain("support.storage.type.python");
+    assert.ok(scopes.includes("constant.other.python"), context);
+    assert.ok(!scopes.includes("variable.parameter.function.python"), context);
+    assert.ok(!scopes.includes("variable.parameter.function.lambda.python"), context);
+    assert.ok(!scopes.includes("support.storage.type.python"), context);
   }
 
   it("keeps the uppercase property definition from the reported example scoped as a function", async () => {
@@ -49,7 +51,7 @@ def P(s):
     expectRole(1, "P", "entity.name.function.python");
     expectRole(1, "s", "variable.parameter.function.python");
     expectRole(3, "_P", "support.other.function.python");
-    expect(scopesAt(3, "_P")).not.toContain("support.type.constructor.python");
+    assert.ok(!scopesAt(3, "_P").includes("support.type.constructor.python"));
   });
 
   it("keeps uppercase function and class declarations scoped inside nested and async definitions", async () => {
@@ -222,18 +224,18 @@ def nested_call(): pass`);
       [10, "P"],
     ]) {
       const scopes = expectRole(row, identifier, "support.other.function.decorator.python");
-      expect(scopes).not.toContain("support.type.constructor.python");
+      assert.ok(!scopes.includes("support.type.constructor.python"));
     }
     const bareTargetScopes = expectRole(4, "P", "support.other.property.python");
-    expect(bareTargetScopes).toContain("constant.other.property.python");
-    expect(bareTargetScopes).not.toContain("support.type.constructor.python");
+    assert.ok(bareTargetScopes.includes("constant.other.property.python"));
+    assert.ok(!bareTargetScopes.includes("support.type.constructor.python"));
     expectRole(6, "decorate", "support.other.property.python");
     expectRole(10, "ns", "support.other.property.python");
     expectRole(10, "Decorator", "support.other.property.python");
     for (const row of [8, 12]) {
       const scopes = expectRole(row, "P", "support.other.function.python");
-      expect(scopes).not.toContain("support.type.constructor.python");
-      expect(scopes).not.toContain("constant.other.property.python");
+      assert.ok(!scopes.includes("support.type.constructor.python"));
+      assert.ok(!scopes.includes("constant.other.property.python"));
     }
     expectRole(8, "KEY", "variable.parameter.function.python");
     expectRole(12, "C", "support.type.constructor.python");
@@ -270,11 +272,11 @@ qualified.A()`);
     expectConstant(1, "CONST");
     expectConstant(1, "VALUE");
     const propertyScopes = expectRole(2, "A", "support.other.property.python");
-    expect(propertyScopes).toContain("constant.other.property.python");
-    expect(propertyScopes).not.toContain("support.type.constructor.python");
+    assert.ok(propertyScopes.includes("constant.other.property.python"));
+    assert.ok(!propertyScopes.includes("support.type.constructor.python"));
     for (const row of [3, 4, 5]) {
       const scopes = expectRole(row, "A", "support.type.constructor.python");
-      expect(scopes).not.toContain("constant.other.property.python");
+      assert.ok(!scopes.includes("constant.other.property.python"));
     }
   });
 });

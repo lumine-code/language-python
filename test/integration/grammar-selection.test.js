@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 // Every supported Python file type resolves to the Tree-sitter grammar.
 describe("Python grammar selection", () => {
   beforeEach(async () => {
@@ -7,8 +9,8 @@ describe("Python grammar selection", () => {
   it("selects the tree-sitter grammar for python file types when enabled", () => {
     for (const name of ["main.py", "types.pyi", "gui.pyw", "service.tac", "wscript"]) {
       const grammar = lumine.grammars.selectGrammar(name, "");
-      expect(grammar.scopeName).toBe("source.python");
-      expect(grammar.constructor.name).toBe("TreeSitterGrammar");
+      assert.equal(grammar.scopeName, "source.python");
+      assert.equal(grammar.constructor.name, "TreeSitterGrammar");
     }
   });
 });

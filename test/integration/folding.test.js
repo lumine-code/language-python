@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const dedent = require("dedent");
 
 function getDisplayText(editor) {
@@ -18,7 +20,7 @@ describe("Python folding (Tree-sitter)", () => {
     editor.setText(unfoldedText);
     await languageMode.atTransactionEnd();
     editor.foldBufferRow(rowNumberToFold);
-    expect(getDisplayText(editor)).toBe(foldedText);
+    assert.equal(getDisplayText(editor), foldedText);
   }
 
   beforeEach(async () => {
@@ -66,33 +68,42 @@ describe("Python folding (Tree-sitter)", () => {
     `);
 
     editor.foldBufferRow(0);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       if 1 > 2:…
       elif 2 > 1: # aha!
           print "whatever"
       elif 3 > 2: print "whatever"
       else: # aha!
           print "not ok"
-    `);
+    `,
+    );
 
     editor.foldBufferRow(2);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       if 1 > 2:…
       elif 2 > 1: # aha!…
       elif 3 > 2: print "whatever"
       else: # aha!
           print "not ok"
-    `);
+    `,
+    );
 
-    expect(editor.isFoldableAtBufferRow(4)).toBe(false);
+    assert.equal(editor.isFoldableAtBufferRow(4), false);
 
     editor.foldBufferRow(5);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       if 1 > 2:…
       elif 2 > 1: # aha!…
       elif 3 > 2: print "whatever"
       else: # aha!…
-    `);
+    `,
+    );
 
     await setTextAndWaitForUpdate(dedent`
       try: # Foo
@@ -104,28 +115,37 @@ describe("Python folding (Tree-sitter)", () => {
     `);
 
     editor.foldBufferRow(0);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       try: # Foo…
       except NameError:
           whatever()
       except: # Foo
           whatever()
-    `);
+    `,
+    );
 
     editor.foldBufferRow(2);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       try: # Foo…
       except NameError:…
       except: # Foo
           whatever()
-    `);
+    `,
+    );
 
     editor.foldBufferRow(4);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       try: # Foo…
       except NameError:…
       except: # Foo…
-    `);
+    `,
+    );
 
     await setTextAndWaitForUpdate(dedent`
       if(True):
@@ -137,11 +157,14 @@ describe("Python folding (Tree-sitter)", () => {
     `);
 
     editor.foldBufferRow(0);
-    expect(getDisplayText(editor)).toEqual(dedent`
+    assert.deepEqual(
+      getDisplayText(editor),
+      dedent`
       if(True):…
       elif(False):
         pass
-    `);
+    `,
+    );
   });
 
   it("folds multiline triple-quoted strings from their first line", async () => {
